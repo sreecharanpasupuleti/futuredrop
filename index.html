@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FutureDrop — AES-256 Encrypted Time-Capsule Vault</title>
+  <meta name="description" content="Lock secret letters and messages for your future self or loved ones using client-side AES-256-GCM encryption and a live countdown." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="shell">
+    <header class="nav">
+      <div class="brand">
+        <span class="vault-icon">⏳</span>
+        <div>
+          <h1>FutureDrop</h1>
+          <p class="sub">Client-Side AES-256-GCM Encrypted Time-Capsule Vault</p>
+        </div>
+      </div>
+      <div class="nav-actions">
+        <a id="btnNewCapsule" href="?" class="btn hidden">+ Create Capsule</a>
+        <button id="btnPricing" class="btn btn-gold">Vault Pro ($29/yr)</button>
+      </div>
+    </header>
+
+    <!-- Create Capsule Studio -->
+    <main id="createView" class="grid-2">
+      <section class="card">
+        <div class="card-head">
+          <h2>1. Seal a Time Capsule</h2>
+          <div class="presets">
+            <button class="pill" data-preset="10s">⚡ 10-Sec Demo</button>
+            <button class="pill" data-preset="1y">🎂 1 Year</button>
+            <button class="pill" data-preset="5y">🚀 5 Years</button>
+          </div>
+        </div>
+
+        <form id="capsuleForm" class="form" onsubmit="return false;">
+          <div class="row-2">
+            <label>
+              <span>From (Your Name)</span>
+              <input id="fFrom" type="text" maxlength="40" value="Charan" />
+            </label>
+            <label>
+              <span>To (Recipient / Future Self)</span>
+              <input id="fTo" type="text" maxlength="40" value="Future Me" />
+            </label>
+          </div>
+
+          <label>
+            <span>Capsule Title (Visible while locked)</span>
+            <input id="fTitle" type="text" maxlength="70" value="Open When You Land Your Dream Job" />
+          </label>
+
+          <div class="row-2">
+            <label>
+              <span>Unlock Date &amp; Time</span>
+              <input id="fUnlockAt" type="datetime-local" />
+            </label>
+            <label>
+              <span>Secret Passphrase (AES-256 Key)</span>
+              <input id="fPass" type="text" maxlength="64" value="charan2026" />
+            </label>
+          </div>
+
+          <label>
+            <span>Secret Message (Encrypted in your browser before leaving)</span>
+            <textarea id="fSecret" rows="4" maxlength="1200">Hey future me — if you're reading this, the late nights paid off. Never stop building bold projects!</textarea>
+          </label>
+
+          <button id="btnLock" class="btn btn-primary full-w">🔒 Encrypt &amp; Seal Time Capsule</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>2. Sealed Capsule Output</h2>
+        <div id="emptyState" class="empty-box">
+          <p>🔒 Fill out your message and click <strong>Encrypt &amp; Seal Time Capsule</strong>.</p>
+          <p class="muted">Your text is encrypted locally with <code>PBKDF2 + AES-256-GCM</code>. Nobody—not even a server—can read it without your passphrase and unlock time.</p>
+        </div>
+
+        <div id="sealedBox" class="sealed-box hidden">
+          <div class="badge-ok">✓ Encrypted with AES-256-GCM</div>
+          <label>
+            <span>Shareable Capsule Link</span>
+            <div class="copy-row">
+              <input id="capsuleUrl" type="text" readonly />
+              <button id="btnCopyUrl" class="btn">Copy</button>
+            </div>
+          </label>
+          <div class="sealed-actions">
+            <button id="btnOpenNow" class="btn btn-primary">Open Capsule View ↗</button>
+            <button id="btnDownloadVault" class="btn">⬇ Download .fdvault</button>
+          </div>
+          <p id="copyStatus" class="status-msg"></p>
+        </div>
+
+        <div class="import-box">
+          <h3>Or Unlock a <code>.fdvault</code> File</h3>
+          <input id="fileImport" type="file" accept=".fdvault,.json" />
+        </div>
+      </section>
+    </main>
+
+    <!-- Vault Countdown & Unlock Player -->
+    <main id="vaultView" class="vault-wrap hidden">
+      <section class="vault-card">
+        <span id="vaultBadge" class="vault-badge">🔒 Time-Locked Capsule</span>
+        <h2 id="vTitle">Capsule Title</h2>
+        <p id="vMeta" class="v-meta"></p>
+
+        <div id="countdownGrid" class="countdown">
+          <div class="cd-box"><span id="cdDays">00</span><small>Days</small></div>
+          <div class="cd-box"><span id="cdHours">00</span><small>Hours</small></div>
+          <div class="cd-box"><span id="cdMins">00</span><small>Mins</small></div>
+          <div class="cd-box"><span id="cdSecs">00</span><small>Secs</small></div>
+        </div>
+
+        <div id="unlockControls" class="unlock-controls hidden">
+          <p class="ready-msg">✨ Unlock time reached! Enter passphrase to decrypt:</p>
+          <div class="copy-row">
+            <input id="unlockPass" type="password" placeholder="Enter capsule passphrase..." />
+            <button id="btnDecrypt" class="btn btn-primary">🔓 Decrypt</button>
+          </div>
+          <p id="unlockErr" class="err-msg"></p>
+        </div>
+
+        <div id="decryptedBox" class="decrypted-box hidden">
+          <div class="badge-ok">🔓 Decrypted Successfully</div>
+          <pre id="decryptedText" class="secret-text"></pre>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Vault Pro Modal -->
+  <div id="pricingModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>⏳ FutureDrop Vault Pro</h3>
+        <button id="btnCloseModal" class="btn">✕</button>
+      </div>
+      <p class="modal-sub">Preserve encrypted video, voice notes, and legacy messages for years to come.</p>
+      <div class="tiers">
+        <div class="tier">
+          <h4>Free</h4>
+          <p class="price">$0</p>
+          <ul>
+            <li>AES-256-GCM text capsules</li>
+            <li>Instant shareable links</li>
+            <li>Downloadable .fdvault files</li>
+          </ul>
+        </div>
+        <div class="tier tier-pro">
+          <h4>Family Vault Pro</h4>
+          <p class="price">$29 <span>/ year</span></p>
+          <ul>
+            <li>HD Video &amp; Voice capsules (up to 50 GB)</li>
+            <li>Automated Email/SMS unlock delivery</li>
+            <li>Dead-Man's-Switch legacy unlock</li>
+          </ul>
+          <button id="btnWaitlist" class="btn btn-gold full-w">Join Vault Pro Waitlist</button>
+        </div>
+      </div>
+      <p id="waitlistMsg" class="status-msg"></p>
+    </div>
+  </div>
+
+  <script src="js/crypto.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
